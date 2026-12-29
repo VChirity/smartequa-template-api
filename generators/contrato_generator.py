@@ -12,8 +12,8 @@ def gerar_contrato_word(dados):
     Returns:
         BytesIO: Arquivo Word em memória
     """
-    # Usar o novo template único CONTRATO_EQUAÇÃO_2026.docx
-    template_path = os.path.join('templates_contratos', 'CONTRATO_EQUAÇÃO_2026.docx')
+    # Usar o novo template único CONTRATO_EQUAÇÃO_2027.docx
+    template_path = os.path.join('templates_contratos', 'CONTRATO_EQUAÇÃO_2027.docx')
     
     if not os.path.exists(template_path):
         raise FileNotFoundError(f'Template não encontrado: {template_path}')
@@ -42,7 +42,7 @@ def gerar_contrato_word(dados):
         # Aluno
         'nome_aluno': dados.get('nome_aluno', ''),
         'ano': dados.get('ano_escolar', ''),
-        'ano_letivo': dados.get('ano_letivo', '2026'),
+        'ano_letivo': dados.get('ano_letivo', '2027'),
         'data_extenso': dados.get('data_extenso', ''),
         'naturalidade_aluno': dados.get('naturalidade_aluno', ''),
         'nasc_aluno': dados.get('nasc_aluno', ''),

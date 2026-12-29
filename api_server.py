@@ -141,7 +141,7 @@ def gerar_contrato():
         
         # Nome do arquivo para download
         nome_aluno = dados.get('nome_aluno', 'Aluno').replace(' ', '_')
-        ano = dados.get('ano_letivo', '2025')
+        ano = dados.get('ano_letivo', '2027')
         tem_desconto = dados.get('tem_desconto', False)
         tipo = 'Desconto' if tem_desconto else 'Normal'
         nome_arquivo = f'Contrato_{tipo}_{nome_aluno}_{ano}.docx'
