@@ -27,6 +27,10 @@ register_pix_routes(app)
 from firebase_admin_routes import register_firebase_admin_routes
 register_firebase_admin_routes(app)
 
+# Rotas de fotos de presença RFID (armazenadas no NAS)
+from presenca_fotos_routes import register_presenca_fotos_routes
+register_presenca_fotos_routes(app)
+
 # Assistente de Redação: login + limite (ver essay_guard.py)
 from essay_guard import essay_guard
 
