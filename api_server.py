@@ -19,6 +19,7 @@ load_dotenv()
 app = Flask(__name__)
 ALLOWED_ORIGINS = [
     'https://equa-sec-apk.web.app',
+    'https://app.colegioequacao.com',
     'https://equa-sec-apk.firebaseapp.com',
     r'^http://localhost(:\d+)?$',
     r'^http://127\.0\.0\.1(:\d+)?$',
