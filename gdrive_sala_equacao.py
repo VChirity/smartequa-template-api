@@ -1035,7 +1035,7 @@ def register_gdrive_sala_routes(app):
 
     @app.route('/api/sala-equacao/trash', methods=['POST'])
     def sala_drive_trash_move():
-        uid, err = _verify_uid()
+        uid, _udata, err = _verify_professor_or_admin()
         if err is not None:
             return err
         payload = request.get_json(silent=True) or {}

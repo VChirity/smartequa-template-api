@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 Rotas PIX Cantina (Mercado Pago) para o app Smart Equação.
 NÃO altera nenhuma rota de templates - apenas adiciona endpoints /api/pix/*
@@ -558,6 +558,9 @@ def register_pix_routes(app):
     @app.route('/api/pix/create', methods=['POST'])
     def pix_create():
         """Cria cobrança PIX. Body: { "valor": number, "descricao": string }."""
+        creator_uid, auth_err = _verify_bearer_uid()
+        if auth_err:
+            return auth_err
         headers = _mp_headers()
         if not headers:
             return jsonify({'error': 'Servidor não configurado', 'detail': 'Token MP ausente'}), 503
@@ -582,12 +585,8 @@ def register_pix_routes(app):
                 'payer': {'email': 'cliente@cantina.com'},
                 'notification_url': _webhook_public_url(),
             }
-            # App 19.7+ manda o token: o PIX fica vinculado a quem o gerou e não
-            # pode ser "aproveitado" como crédito por outra conta.
-            if request.headers.get('Authorization', '').startswith('Bearer '):
-                creator_uid, _err = _verify_bearer_uid()
-                if creator_uid:
-                    payload['external_reference'] = f'uid:{creator_uid}'
+            # PIX sempre vinculado ao UID autenticado (impede reaproveitamento por outra conta).
+            payload['external_reference'] = f'uid:{creator_uid}'
             # Evita PIX com validade curta por padrão do Mercado Pago.
             payload['date_of_expiration'] = (
                 datetime.now(timezone.utc) + timedelta(days=7)
@@ -629,6 +628,9 @@ def register_pix_routes(app):
     @app.route('/api/pix/status/<txid>', methods=['GET'])
     def pix_status(txid):
         """Consulta status do pagamento PIX. Retorna { "pago": bool, "status_mp": string, "pagante": opcional }."""
+        _uid, auth_err = _verify_bearer_uid()
+        if auth_err:
+            return auth_err
         headers = _mp_headers()
         if not headers:
             return jsonify({'pago': False}), 503

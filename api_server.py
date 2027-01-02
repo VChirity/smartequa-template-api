@@ -17,7 +17,13 @@ from num2words import num2words
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)  # Permitir requisições do Flutter
+ALLOWED_ORIGINS = [
+    'https://equa-sec-apk.web.app',
+    'https://equa-sec-apk.firebaseapp.com',
+    r'^http://localhost(:\d+)?$',
+    r'^http://127\.0\.0\.1(:\d+)?$',
+]
+CORS(app, resources={r'/api/*': {'origins': ALLOWED_ORIGINS}})  # Restrito às origens do app
 
 # Rotas PIX Cantina (Mercado Pago) - sem alterar nada dos templates
 from pix_cantina import register_pix_routes
@@ -84,12 +90,17 @@ def home():
         ]
     })
 
+from gdrive_sala_equacao import _verify_professor_or_admin as _verify_doc_staff
+
 @app.route('/api/gerar-quadro-notas', methods=['POST'])
 def gerar_quadro_notas():
     """
     Endpoint para gerar Quadro de Notas em Word
     Recebe JSON com dados do quadro e retorna arquivo .docx
     """
+    _uid, _udata, _auth_err = _verify_doc_staff()
+    if _auth_err is not None:
+        return _auth_err
     try:
         dados = request.json
         
@@ -126,6 +137,9 @@ def gerar_contrato():
     Endpoint para gerar Contrato em Word
     Recebe JSON com dados do contrato e retorna arquivo .docx
     """
+    _uid, _udata, _auth_err = _verify_doc_staff()
+    if _auth_err is not None:
+        return _auth_err
     try:
         dados = request.json
         
@@ -167,6 +181,9 @@ def gerar_termo_imagem():
     Endpoint para gerar Termo de Imagem e Voz em Word
     Recebe JSON com dados do termo e retorna arquivo .docx
     """
+    _uid, _udata, _auth_err = _verify_doc_staff()
+    if _auth_err is not None:
+        return _auth_err
     try:
         dados = request.json
         

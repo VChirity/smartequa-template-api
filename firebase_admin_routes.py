@@ -97,16 +97,22 @@ def _verify_request_token(id_token):
             return None, 'Usuário não encontrado no banco de dados'
         
         # 'isAdmin' não vale mais: era um campo que o próprio usuário podia gravar.
-        is_admin = user_data.get('role') == 'admin'
+        role = user_data.get('role')
+        is_admin = role in ('admin', 'profAdmin')
         is_prof_admin = user_data.get('isProfAdmin') == True
         
         if not (is_admin or is_prof_admin):
             return None, 'Usuário não tem permissão de administrador'
         
         return uid, None
+
         
     except Exception as e:
         return None, f'Erro ao verificar token: {str(e)}'
+
+def _is_super_admin(uid):
+    from firebase_admin import db
+    return db.reference(f'configuracoes/superAdmins/{uid}').get() is True
 
 
 @firebase_admin_bp.route('/check', methods=['GET'])
@@ -149,6 +155,20 @@ def delete_user():
         if user_id == admin_uid:
             return jsonify({'error': 'Não é possível deletar a própria conta'}), 400
         
+        caller_is_super = _is_super_admin(admin_uid)
+        target_is_super = _is_super_admin(user_id)
+        if target_is_super and not caller_is_super:
+            return jsonify({'error': 'Apenas Super Admin pode excluir outro Super Admin'}), 403
+        
+        target_data_before = db.reference(f'usuarios/{user_id}').get() or {}
+        if not caller_is_super:
+            perms = db.reference(f'permissoes_menu/{admin_uid}').get() or {}
+            is_approved_target = target_data_before.get('isApproved') is True
+            can_del = perms.get('usuarios_deletar') is not False
+            can_rem = (not is_approved_target) and (perms.get('usuarios_remover') is not False)
+            if not (can_del or can_rem):
+                return jsonify({'error': 'Sem permissão para excluir este usuário'}), 403
+        
         auth_deleted = False
         db_deleted = False
         
@@ -171,8 +191,7 @@ def delete_user():
         
         try:
             dup_ref = db.reference('duplicate_check')
-            user_ref = db.reference(f'usuarios/{user_id}')
-            user_data = user_ref.get()
+            user_data = target_data_before
             
             if user_data:
                 import hashlib
@@ -241,6 +260,9 @@ def update_password():
         
         if len(new_password) < 6:
             return jsonify({'error': 'A senha deve ter pelo menos 6 caracteres'}), 400
+        
+        if _is_super_admin(user_id) and not _is_super_admin(admin_uid):
+            return jsonify({'error': 'Apenas Super Admin pode alterar a senha de um Super Admin'}), 403
         
         auth.update_user(user_id, password=new_password)
         
@@ -319,6 +341,9 @@ def update_user():
             return jsonify({'error': 'E-mail inválido.'}), 400
         if new_password and len(new_password) < 6:
             return jsonify({'error': 'A senha deve ter pelo menos 6 caracteres.'}), 400
+
+        if _is_super_admin(user_id) and not _is_super_admin(admin_uid):
+            return jsonify({'error': 'Apenas Super Admin pode alterar dados de um Super Admin'}), 403
 
         ref = db.reference(f'usuarios/{user_id}')
         atual = ref.get() or {}
